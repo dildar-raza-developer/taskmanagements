@@ -603,6 +603,7 @@ export function TaskDrawer({
                 <li key={att.id} className="flex items-center justify-between gap-3 px-3 py-2 text-xs">
                   <a
                     href={resolveAssetUrl(att.url)}
+                    download={att.kind === 'file' ? att.name : undefined}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="flex items-center gap-2 min-w-0 flex-1 text-slate-800 dark:text-slate-200 hover:text-blue-700 dark:hover:text-blue-400"

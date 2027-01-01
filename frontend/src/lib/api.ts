@@ -7,10 +7,12 @@ import type {
   TeamMember,
   WorkspaceSnapshot,
 } from '../types';
+import { localStore } from './localStore';
 
 const API_BASE_URL = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
 
 let authToken: string | null = null;
+let useLocalMode = false;
 
 export function setSessionToken(token: string | null) {
   authToken = token;
@@ -27,7 +29,7 @@ export function resolveApiUrl(path: string): string {
 
 export function resolveAssetUrl(url: string): string {
   if (!url) return url;
-  if (/^https?:\/\//i.test(url)) return url;
+  if (/^https?:\/\//i.test(url) || url.startsWith('data:')) return url;
   if (url.startsWith('/api/')) return resolveApiUrl(url);
   return url;
 }
@@ -55,26 +57,50 @@ async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
         // ignore json parse error
       }
     }
-    throw new Error(message);
+    const err = new Error(message) as Error & { status?: number };
+    err.status = res.status;
+    throw err;
   }
   if (!contentType.includes('application/json')) {
-    throw new Error(
+    const err = new Error(
       'Backend API URL is not configured or unreachable. Set VITE_API_URL to your deployed backend server URL.'
-    );
+    ) as Error & { isNonJson?: boolean };
+    err.isNonJson = true;
+    throw err;
   }
   return res.json() as Promise<T>;
 }
 
 export async function createSession(userId: string): Promise<{ token: string; currentUser: TeamMember }> {
-  const data = await apiRequest<{ token: string; currentUser: TeamMember }>('/api/auth/session', {
-    method: 'POST',
-    body: JSON.stringify({ userId }),
-  });
-  setSessionToken(data.token);
-  return data;
+  if (useLocalMode) {
+    const res = localStore.createSession(userId);
+    setSessionToken(res.token);
+    return res;
+  }
+  try {
+    const data = await apiRequest<{ token: string; currentUser: TeamMember }>('/api/auth/session', {
+      method: 'POST',
+      body: JSON.stringify({ userId }),
+    });
+    setSessionToken(data.token);
+    return data;
+  } catch (err) {
+    const status = (err as { status?: number }).status;
+    const isNonJson = (err as { isNonJson?: boolean }).isNonJson;
+    // On static hosts like Vercel without VITE_API_URL, POST /api/* returns 405 or HTML.
+    // Gracefully switch to persistent browser storage so Tasky loads and works immediately.
+    if (!API_BASE_URL && (status === 405 || status === 404 || isNonJson)) {
+      useLocalMode = true;
+      const res = localStore.createSession(userId);
+      setSessionToken(res.token);
+      return res;
+    }
+    throw err;
+  }
 }
 
 export async function fetchWorkspace(): Promise<WorkspaceSnapshot> {
+  if (useLocalMode) return localStore.fetchWorkspace();
   return apiRequest<WorkspaceSnapshot>('/api/workspace');
 }
 
@@ -94,13 +120,15 @@ export interface CreateTaskPayload {
 }
 
 export async function createTask(payload: CreateTaskPayload) {
+  if (useLocalMode) return localStore.createTask(payload);
   return apiRequest<{ task: Task; reports: ReportsSummary; notifications: NotificationItem[] }>(
     '/api/tasks',
     { method: 'POST', body: JSON.stringify(payload) }
   );
 }
 
-export async function updateTask(taskId: string, patch: Partial<CreateTaskPayload>) {
+export async function updateTask(taskId: string, patch: Omit<Partial<CreateTaskPayload>, 'subtasks'>) {
+  if (useLocalMode) return localStore.updateTask(taskId, patch);
   return apiRequest<{ task: Task; reports: ReportsSummary; notifications: NotificationItem[] }>(
     `/api/tasks/${encodeURIComponent(taskId)}`,
     { method: 'PATCH', body: JSON.stringify(patch) }
@@ -108,6 +136,7 @@ export async function updateTask(taskId: string, patch: Partial<CreateTaskPayloa
 }
 
 export async function deleteTask(taskId: string) {
+  if (useLocalMode) return localStore.deleteTask(taskId);
   return apiRequest<{ deletedId: string; reports: ReportsSummary; notifications: NotificationItem[] }>(
     `/api/tasks/${encodeURIComponent(taskId)}`,
     { method: 'DELETE' }
@@ -120,6 +149,7 @@ export async function bulkUpdateTasks(payload: {
   priority?: TaskPriority;
   assigneeId?: string;
 }) {
+  if (useLocalMode) return localStore.bulkUpdateTasks(payload);
   return apiRequest<{ tasks: Task[]; reports: ReportsSummary; notifications: NotificationItem[] }>(
     '/api/tasks/bulk',
     { method: 'POST', body: JSON.stringify(payload) }
@@ -127,6 +157,7 @@ export async function bulkUpdateTasks(payload: {
 }
 
 export async function addSubtask(taskId: string, title: string, assigneeId?: string) {
+  if (useLocalMode) return localStore.addSubtask(taskId, title, assigneeId);
   return apiRequest<{ task: Task; reports: ReportsSummary }>(
     `/api/tasks/${encodeURIComponent(taskId)}/subtasks`,
     { method: 'POST', body: JSON.stringify({ title, assigneeId }) }
@@ -138,6 +169,7 @@ export async function updateSubtask(
   subtaskId: string,
   patch: { title?: string; completed?: boolean; assigneeId?: string }
 ) {
+  if (useLocalMode) return localStore.updateSubtask(taskId, subtaskId, patch);
   return apiRequest<{ task: Task; reports: ReportsSummary }>(
     `/api/tasks/${encodeURIComponent(taskId)}/subtasks/${encodeURIComponent(subtaskId)}`,
     { method: 'PATCH', body: JSON.stringify(patch) }
@@ -145,6 +177,7 @@ export async function updateSubtask(
 }
 
 export async function deleteSubtask(taskId: string, subtaskId: string) {
+  if (useLocalMode) return localStore.deleteSubtask(taskId, subtaskId);
   return apiRequest<{ task: Task; reports: ReportsSummary }>(
     `/api/tasks/${encodeURIComponent(taskId)}/subtasks/${encodeURIComponent(subtaskId)}`,
     { method: 'DELETE' }
@@ -152,6 +185,7 @@ export async function deleteSubtask(taskId: string, subtaskId: string) {
 }
 
 export async function addComment(taskId: string, body: string) {
+  if (useLocalMode) return localStore.addComment(taskId, body);
   return apiRequest<{ task: Task; notifications: NotificationItem[] }>(
     `/api/tasks/${encodeURIComponent(taskId)}/comments`,
     { method: 'POST', body: JSON.stringify({ body }) }
@@ -159,6 +193,7 @@ export async function addComment(taskId: string, body: string) {
 }
 
 export async function addLinkAttachment(taskId: string, name: string, url: string) {
+  if (useLocalMode) return localStore.addLinkAttachment(taskId, name, url);
   return apiRequest<{ task: Task }>(
     `/api/tasks/${encodeURIComponent(taskId)}/attachments/link`,
     { method: 'POST', body: JSON.stringify({ name, url }) }
@@ -171,6 +206,7 @@ export async function uploadFileAttachment(
   mimeType: string,
   dataBase64: string
 ) {
+  if (useLocalMode) return localStore.uploadFileAttachment(taskId, name, mimeType, dataBase64);
   return apiRequest<{ task: Task }>(
     `/api/tasks/${encodeURIComponent(taskId)}/attachments/file`,
     { method: 'POST', body: JSON.stringify({ name, mimeType, dataBase64 }) }
@@ -178,6 +214,7 @@ export async function uploadFileAttachment(
 }
 
 export async function deleteAttachment(taskId: string, attachmentId: string) {
+  if (useLocalMode) return localStore.deleteAttachment(taskId, attachmentId);
   return apiRequest<{ task: Task }>(
     `/api/tasks/${encodeURIComponent(taskId)}/attachments/${encodeURIComponent(attachmentId)}`,
     { method: 'DELETE' }
@@ -185,6 +222,7 @@ export async function deleteAttachment(taskId: string, attachmentId: string) {
 }
 
 export async function markNotificationRead(id: string) {
+  if (useLocalMode) return localStore.markNotificationRead(id);
   return apiRequest<{ notifications: NotificationItem[] }>(
     `/api/notifications/${encodeURIComponent(id)}/read`,
     { method: 'POST' }
@@ -192,12 +230,17 @@ export async function markNotificationRead(id: string) {
 }
 
 export async function markAllNotificationsRead() {
+  if (useLocalMode) return localStore.markAllNotificationsRead();
   return apiRequest<{ notifications: NotificationItem[] }>('/api/notifications/read-all', {
     method: 'POST',
   });
 }
 
 export async function downloadCsvReport(): Promise<void> {
+  if (useLocalMode) {
+    localStore.downloadCsvReport();
+    return;
+  }
   const headers: Record<string, string> = {};
   if (authToken) headers.Authorization = `Bearer ${authToken}`;
   const res = await fetch(resolveApiUrl('/api/reports/export'), { headers });
