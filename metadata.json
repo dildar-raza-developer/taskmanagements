@@ -1,0 +1,6 @@
+{
+  "name": "Tasky",
+  "description": "Task management workspace for Managers and Employees with subtasks, prioritization matrix, Kanban, Calendar, Gantt timeline, team collaboration, deadline alerts, and progress reports.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
