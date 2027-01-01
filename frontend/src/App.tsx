@@ -36,9 +36,11 @@ import {
   createTask,
   deleteTask,
   downloadCsvReport,
+  enableLocalMode,
   fetchWorkspace,
   markAllNotificationsRead,
   markNotificationRead,
+  resetBackendDetection,
   updateTask,
   type CreateTaskPayload,
 } from './lib/api';
@@ -302,14 +304,33 @@ export default function App() {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-[#f7f8fa] dark:bg-[#0b0f17] p-6 text-center">
         <h1 className="text-xl font-semibold text-slate-900 dark:text-slate-100">Could not load Tasky</h1>
-        <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">{bootError || 'Server unavailable'}</p>
-        <button
-          type="button"
-          onClick={() => loadWorkspace('u-maya')}
-          className="mt-4 px-4 py-2 rounded-lg bg-blue-700 text-white text-sm font-medium hover:bg-blue-800"
-        >
-          Retry
-        </button>
+        <p className="mt-2 max-w-md text-sm text-slate-500 dark:text-slate-400">
+          {bootError || 'Server unavailable'}
+        </p>
+        <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => {
+              resetBackendDetection();
+              setLoading(true);
+              loadWorkspace('u-maya');
+            }}
+            className="px-4 py-2 rounded-lg bg-blue-700 text-white text-sm font-medium hover:bg-blue-800"
+          >
+            Retry
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              enableLocalMode();
+              setLoading(true);
+              loadWorkspace('u-maya');
+            }}
+            className="px-4 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+          >
+            Open in browser mode
+          </button>
+        </div>
       </div>
     );
   }
