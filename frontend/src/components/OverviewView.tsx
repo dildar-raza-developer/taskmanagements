@@ -1,5 +1,17 @@
 import { AlertTriangle, ArrowRight, CheckCircle2, Clock, Plus } from 'lucide-react';
 import {
+  Area,
+  AreaChart,
+  CartesianGrid,
+  Cell,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import {
   PRIORITY_META,
   STATUS_META,
   type ActiveView,
@@ -118,6 +130,168 @@ export function OverviewView({
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 tabular-nums">
             {reports.completedSubtasks}/{reports.totalSubtasks} subtasks done
           </p>
+        </div>
+      </div>
+
+      {/* Graphs row: Weekly throughput & Tasks by status */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="lg:col-span-7 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
+          <div className="flex items-start justify-between gap-3 mb-4">
+            <div>
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                Weekly throughput
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Tasks created vs completed over the last 6 weeks
+              </p>
+            </div>
+            <div className="flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400 shrink-0">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-sm bg-slate-400" aria-hidden="true" />
+                Created
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-sm bg-blue-700" aria-hidden="true" />
+                Completed
+              </span>
+            </div>
+          </div>
+          <div className="h-[220px] w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={reports.weeklyTrend} margin={{ top: 8, right: 12, left: -18, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="overviewCreatedFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#94A3B8" stopOpacity={0.28} />
+                    <stop offset="95%" stopColor="#94A3B8" stopOpacity={0} />
+                  </linearGradient>
+                  <linearGradient id="overviewCompletedFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#1D4ED8" stopOpacity={0.3} />
+                    <stop offset="95%" stopColor="#1D4ED8" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.22)" vertical={false} />
+                <XAxis
+                  dataKey="week"
+                  tick={{ fontSize: 12, fill: '#64748B' }}
+                  axisLine={false}
+                  tickLine={false}
+                />
+                <YAxis
+                  allowDecimals={false}
+                  tick={{ fontSize: 12, fill: '#64748B' }}
+                  axisLine={false}
+                  tickLine={false}
+                />
+                <Tooltip
+                  contentStyle={{
+                    borderRadius: '8px',
+                    border: '1px solid #E2E8F0',
+                    backgroundColor: '#FFFFFF',
+                    color: '#0F172A',
+                    fontSize: '12px',
+                  }}
+                />
+                <Area
+                  type="monotone"
+                  dataKey="created"
+                  name="Created"
+                  stroke="#94A3B8"
+                  strokeWidth={2}
+                  fill="url(#overviewCreatedFill)"
+                />
+                <Area
+                  type="monotone"
+                  dataKey="completed"
+                  name="Completed"
+                  stroke="#1D4ED8"
+                  strokeWidth={2}
+                  fill="url(#overviewCompletedFill)"
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        <div className="lg:col-span-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 flex flex-col">
+          <div className="flex items-start justify-between gap-2 mb-3">
+            <div>
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                Tasks by status
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Live workflow breakdown
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('reports')}
+              className="text-xs font-medium text-blue-700 dark:text-blue-400 hover:underline whitespace-nowrap shrink-0"
+            >
+              Full report
+            </button>
+          </div>
+
+          <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 items-center gap-4">
+            <div className="relative h-[190px] w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={reports.byStatus.filter((s) => s.count > 0)}
+                    dataKey="count"
+                    nameKey="label"
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={52}
+                    outerRadius={78}
+                    paddingAngle={2}
+                    stroke="none"
+                  >
+                    {reports.byStatus
+                      .filter((s) => s.count > 0)
+                      .map((entry) => (
+                        <Cell key={entry.status} fill={entry.color} />
+                      ))}
+                  </Pie>
+                  <Tooltip
+                    contentStyle={{
+                      borderRadius: '8px',
+                      border: '1px solid #E2E8F0',
+                      backgroundColor: '#FFFFFF',
+                      color: '#0F172A',
+                      fontSize: '12px',
+                    }}
+                  />
+                </PieChart>
+              </ResponsiveContainer>
+              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+                <span className="text-2xl font-semibold tabular-nums text-slate-900 dark:text-slate-100">
+                  {reports.totalTasks}
+                </span>
+                <span className="text-[11px] text-slate-500 dark:text-slate-400">Total</span>
+              </div>
+            </div>
+
+            <ul className="space-y-2.5 text-xs">
+              {reports.byStatus.map((s) => {
+                const pct = reports.totalTasks > 0 ? Math.round((s.count / reports.totalTasks) * 100) : 0;
+                return (
+                  <li key={s.status} className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-2 text-slate-700 dark:text-slate-300 truncate">
+                      <span
+                        className="w-2.5 h-2.5 rounded-sm shrink-0"
+                        style={{ backgroundColor: s.color }}
+                        aria-hidden="true"
+                      />
+                      {s.label}
+                    </span>
+                    <span className="font-mono tabular-nums text-slate-500 dark:text-slate-400 shrink-0">
+                      {s.count} · {pct}%
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
         </div>
       </div>
 
