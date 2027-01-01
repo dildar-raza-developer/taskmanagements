@@ -5,11 +5,15 @@
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
+    "dev:frontend": "npm run dev --prefix frontend",
+    "dev:backend": "npm run dev --prefix backend",
     "start": "node server.ts",
     "build": "vite build",
+    "build:frontend": "npm run build --prefix frontend",
+    "build:backend": "npm run build --prefix backend",
     "preview": "vite preview",
-    "clean": "rm -rf dist server.js",
-    "lint": "tsc --noEmit"
+    "clean": "rm -rf dist frontend/dist backend/dist server.js",
+    "lint": "tsc --noEmit && tsc -p frontend/tsconfig.json --noEmit && tsc -p backend/tsconfig.json --noEmit"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

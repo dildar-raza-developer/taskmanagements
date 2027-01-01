@@ -42,17 +42,25 @@ async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
   }
 
   const res = await fetch(resolveApiUrl(path), { ...init, headers });
+  const contentType = res.headers.get('content-type') || '';
   if (!res.ok) {
     let message = `Request failed (${res.status})`;
-    try {
-      const data = await res.json();
-      if (data && typeof data.error === 'string') {
-        message = data.error;
+    if (contentType.includes('application/json')) {
+      try {
+        const data = await res.json();
+        if (data && typeof data.error === 'string') {
+          message = data.error;
+        }
+      } catch {
+        // ignore json parse error
       }
-    } catch {
-      // ignore json parse error
     }
     throw new Error(message);
+  }
+  if (!contentType.includes('application/json')) {
+    throw new Error(
+      'Backend API URL is not configured or unreachable. Set VITE_API_URL to your deployed backend server URL.'
+    );
   }
   return res.json() as Promise<T>;
 }

@@ -49,7 +49,7 @@ function createSeedData(): TaskyDatabase {
       title: 'Engineering Manager',
       email: 'maya.patel@tasky.team',
       role: 'manager',
-      avatarUrl: '/src/assets/images/avatar_maya_patel_1798814780029.jpg',
+      avatarUrl: '/images/avatar_maya_patel_1798814780029.jpg',
       department: 'Engineering',
     },
     {
@@ -58,7 +58,7 @@ function createSeedData(): TaskyDatabase {
       title: 'Senior Product Designer',
       email: 'jordan.brooks@tasky.team',
       role: 'employee',
-      avatarUrl: '/src/assets/images/avatar_jordan_brooks_1798814781136.jpg',
+      avatarUrl: '/images/avatar_jordan_brooks_1798814781136.jpg',
       department: 'Design',
     },
     {
@@ -67,7 +67,7 @@ function createSeedData(): TaskyDatabase {
       title: 'Frontend Engineer',
       email: 'elena.kovacs@tasky.team',
       role: 'employee',
-      avatarUrl: '/src/assets/images/avatar_elena_kovacs_1798814781856.jpg',
+      avatarUrl: '/images/avatar_elena_kovacs_1798814781856.jpg',
       department: 'Engineering',
     },
     {
@@ -76,7 +76,7 @@ function createSeedData(): TaskyDatabase {
       title: 'Backend Engineer',
       email: 'marcus.chen@tasky.team',
       role: 'employee',
-      avatarUrl: '/src/assets/images/avatar_marcus_chen_1798814781108.jpg',
+      avatarUrl: '/images/avatar_marcus_chen_1798814781108.jpg',
       department: 'Engineering',
     },
     {
@@ -85,7 +85,7 @@ function createSeedData(): TaskyDatabase {
       title: 'QA & Release Lead',
       email: 'priya.nair@tasky.team',
       role: 'employee',
-      avatarUrl: '/src/assets/images/avatar_priya_nair_1798814781965.jpg',
+      avatarUrl: '/images/avatar_priya_nair_1798814781965.jpg',
       department: 'Quality',
     },
   ];
